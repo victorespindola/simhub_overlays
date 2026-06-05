@@ -200,6 +200,7 @@
   var TIRE_HOT_MIN = 100;
   var BRAKE_COLD_MAX = 200;
   var BRAKE_HOT_MIN = 600;
+  var UPDATE_INTERVAL_MS = 100;
 
   function getProp(path) {
     try {
@@ -250,61 +251,92 @@
 
   var BASE = 'DataCorePlugin.GameData.NewData';
 
-  function isSimHubConnected() {
-    return typeof $prop === 'function';
+  var elements = {};
+  function cacheElements() {
+    for (var i = 0; i < corners.length; i++) {
+      var s = corners[i].suffix;
+      elements['tire-' + s] = document.getElementById('tire-' + s);
+      elements['tire-temp-' + s] = document.getElementById('tire-temp-' + s);
+      elements['pressure-' + s] = document.getElementById('pressure-' + s);
+      elements['brake-' + s] = document.getElementById('brake-' + s);
+      elements['brake-temp-' + s] = document.getElementById('brake-temp-' + s);
+    }
+    elements['compound-label'] = document.getElementById('compound-label');
   }
 
-  function update() {
-    if (!isSimHubConnected()) {
-      requestAnimationFrame(update);
-      return;
+  function getGameProp(propName) {
+    var val = getProp(BASE + '.' + propName);
+    if (val === undefined || val === null) {
+      val = getProp('DataCorePlugin.GameData.' + propName);
     }
+    return val;
+  }
 
-    for (var i = 0; i < corners.length; i++) {
-      var c = corners[i];
-      var tireTemp = parseNum(getProp(BASE + '.TyreTemperature' + c.propSuffix));
-      var brakeTemp = parseNum(getProp(BASE + '.BrakeTemperature' + c.propSuffix));
-      var pressure = parseNum(getProp(BASE + '.TyrePressure' + c.propSuffix));
+  var updateTimer = null;
 
-      var tireEl = document.getElementById('tire-' + c.suffix);
-      var tireTempEl = document.getElementById('tire-temp-' + c.suffix);
-      var pressureEl = document.getElementById('pressure-' + c.suffix);
-      var brakeEl = document.getElementById('brake-' + c.suffix);
-      var brakeTempEl = document.getElementById('brake-temp-' + c.suffix);
+  function startUpdate() {
+    if (updateTimer !== null) return;
+    updateTimer = setInterval(function() {
+      try {
+        if (typeof $prop !== 'function') return;
 
-      var tireColor = getTempColor(tireTemp, TIRE_COLD_MAX, TIRE_HOT_MIN);
-      var brakeColor = getTempColor(brakeTemp, BRAKE_COLD_MAX, BRAKE_HOT_MIN);
+        for (var i = 0; i < corners.length; i++) {
+          var c = corners[i];
+          var tireTemp = parseNum(getGameProp('TyreTemperature' + c.propSuffix));
+          var brakeTemp = parseNum(getGameProp('BrakeTemperature' + c.propSuffix));
+          var pressure = parseNum(getGameProp('TyrePressure' + c.propSuffix));
 
-      tireEl.style.borderColor = tireColor;
-      tireEl.style.boxShadow = isNaN(tireTemp)
-        ? 'inset 0 0 18px rgba(0,0,0,0.6)'
-        : '0 0 14px ' + tireColor + '4D, inset 0 0 18px rgba(0,0,0,0.6)';
-      tireTempEl.style.color = tireColor;
+          var tireEl = elements['tire-' + c.suffix];
+          var tireTempEl = elements['tire-temp-' + c.suffix];
+          var pressureEl = elements['pressure-' + c.suffix];
+          var brakeEl = elements['brake-' + c.suffix];
+          var brakeTempEl = elements['brake-temp-' + c.suffix];
 
-      brakeEl.style.borderColor = brakeColor;
-      brakeEl.style.boxShadow = isNaN(brakeTemp)
-        ? 'inset 0 0 18px rgba(0,0,0,0.6)'
-        : '0 0 14px ' + brakeColor + '4D, inset 0 0 18px rgba(0,0,0,0.6)';
+          if (!tireEl || !tireTempEl || !pressureEl || !brakeEl || !brakeTempEl) continue;
 
-      tireTempEl.innerHTML = formatTemp(tireTemp);
-      brakeTempEl.innerHTML = formatTemp(brakeTemp);
-      pressureEl.textContent = formatPressure(pressure);
-    }
+          var tireColor = getTempColor(tireTemp, TIRE_COLD_MAX, TIRE_HOT_MIN);
+          var brakeColor = getTempColor(brakeTemp, BRAKE_COLD_MAX, BRAKE_HOT_MIN);
 
-    var compound = getProp(BASE + '.TyreCompound') || getProp(BASE + '.TyreCompoundName') || null;
-    if (!compound || String(compound).trim() === '') {
-      compound = getProp('DataCorePlugin.GameData.TyreCompound') ||
-                 getProp('DataCorePlugin.GameData.TyreSetName') || null;
-    }
-    document.getElementById('compound-label').textContent = formatCompound(compound);
+          tireEl.style.borderColor = tireColor;
+          tireEl.style.boxShadow = isNaN(tireTemp)
+            ? 'inset 0 0 18px rgba(0,0,0,0.6)'
+            : '0 0 14px ' + tireColor + '4D, inset 0 0 18px rgba(0,0,0,0.6)';
+          tireTempEl.style.color = tireColor;
 
-    requestAnimationFrame(update);
+          brakeEl.style.borderColor = brakeColor;
+          brakeEl.style.boxShadow = isNaN(brakeTemp)
+            ? 'inset 0 0 18px rgba(0,0,0,0.6)'
+            : '0 0 14px ' + brakeColor + '4D, inset 0 0 18px rgba(0,0,0,0.6)';
+
+          tireTempEl.innerHTML = formatTemp(tireTemp);
+          brakeTempEl.innerHTML = formatTemp(brakeTemp);
+          pressureEl.textContent = formatPressure(pressure);
+        }
+
+        var compoundLabel = elements['compound-label'];
+        if (compoundLabel) {
+          var compound = getProp(BASE + '.TyreCompound') || getProp(BASE + '.TyreCompoundName') || null;
+          if (!compound || String(compound).trim() === '') {
+            compound = getProp('DataCorePlugin.GameData.TyreCompound') ||
+                       getProp('DataCorePlugin.GameData.TyreSetName') || null;
+          }
+          compoundLabel.textContent = formatCompound(compound);
+        }
+      } catch(e) {
+        // Loop continues via setInterval despite errors
+      }
+    }, UPDATE_INTERVAL_MS);
+  }
+
+  function boot() {
+    cacheElements();
+    startUpdate();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() { update(); });
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    update();
+    boot();
   }
 })();
 </script>
