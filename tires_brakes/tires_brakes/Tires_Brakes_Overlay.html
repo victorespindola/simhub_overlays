@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<!-- saved from url=(0088)file:///home/victor/workspaces/ai/simhub_overlays/tires_brakes/tires_brakes_overlay.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tires &amp; Brakes Overlay</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    background: transparent;
+    color: #e0e0e0;
+    overflow: hidden;
+    width: 360px;
+    height: 240px;
+    user-select: none;
+  }
+
+  .container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    row-gap: 4px;
+    column-gap: 0px;
+    padding: 10px 14px;
+    width: 100%;
+    height: 100%;
+    justify-items: center;
+    align-items: center;
+  }
+
+  .compound-label {
+    grid-column: 1 / -1;
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.5);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 4px 0;
+    text-align: center;
+  }
+
+  .wheel-pair {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .tire {
+    position: relative;
+    width: 80px;
+    height: 100px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #3d3d43 0%, #2a2a30 30%, #1e1e24 70%, #0e0e12 100%);
+    border: 4px solid #3b82f6;
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.3), inset 0 0 18px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0px;
+    transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  }
+
+  .tire::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 10%;
+    width: 50%;
+    height: 10%;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent);
+    pointer-events: none;
+  }
+
+  .brake-indicator {
+    position: relative;
+    width: 15px;
+    height: 50px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #3d3d43 0%, #2a2a30 30%, #1e1e24 70%, #0e0e12 100%);
+    border: 2px solid #3b82f6;
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.3), inset 0 0 18px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  }
+
+  .brake-indicator::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 10%;
+    width: 50%;
+    height: 10%;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent);
+    pointer-events: none;
+  }
+
+  .brake-label {
+    font-size: 8px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.35);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    line-height: 1;
+  }
+
+  .brake-value {
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.3px;
+    line-height: 1.1;
+  }
+
+  .tire-temp {
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
+    transition: color 0.3s ease;
+    line-height: 1.1;
+  }
+
+  .pressure {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.5);
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s ease;
+    line-height: 1.3;
+  }
+
+  .no-data {
+    color: rgba(255, 255, 255, 0.12);
+    font-size: 16px;
+    font-weight: 400;
+  }
+</style>
+</head>
+<body>
+<div class="container" id="app">
+  <div class="wheel-pair">
+    <div class="tire" id="tire-fr">
+      <span class="tire-temp" id="tire-temp-fr">—</span>
+      <span class="pressure" id="pressure-fr">—</span>
+    </div>
+    <div class="brake-indicator" id="brake-fr">
+      <span class="brake-label">BRK</span>
+      <span class="brake-value" id="brake-temp-fr">—</span>
+    </div>    
+  </div>
+
+  <div class="wheel-pair">
+    <div class="brake-indicator" id="brake-fl">
+      <span class="brake-label">BRK</span>
+      <span class="brake-value" id="brake-temp-fl">—</span>
+    </div>
+    <div class="tire" id="tire-fl">
+      <span class="tire-temp" id="tire-temp-fl">—</span>
+      <span class="pressure" id="pressure-fl">—</span>
+    </div>    
+  </div>
+
+  <div class="compound-label" id="compound-label">—</div>
+
+  <div class="wheel-pair">
+    <div class="tire" id="tire-rr">
+      <span class="tire-temp" id="tire-temp-rr">—</span>
+      <span class="pressure" id="pressure-rr">—</span>
+    </div>
+    <div class="brake-indicator" id="brake-rr">
+      <span class="brake-label">BRK</span>
+      <span class="brake-value" id="brake-temp-rr">—</span>
+    </div>    
+  </div>
+
+  <div class="wheel-pair">
+    <div class="brake-indicator" id="brake-rl">
+      <span class="brake-label">BRK</span>
+      <span class="brake-value" id="brake-temp-rl">—</span>
+    </div>
+    <div class="tire" id="tire-rl">
+      <span class="tire-temp" id="tire-temp-rl">—</span>
+      <span class="pressure" id="pressure-rl">—</span>
+    </div>    
+  </div>
+</div>
+
+<script>
+(function() {
+  var TIRE_COLD_MAX = 60;
+  var TIRE_HOT_MIN = 100;
+  var BRAKE_COLD_MAX = 200;
+  var BRAKE_HOT_MIN = 600;
+
+  function getProp(path) {
+    try {
+      if (typeof $prop === 'function') {
+        return $prop(path);
+      }
+    } catch(e) {}
+    return undefined;
+  }
+
+  function parseNum(val) {
+    if (val === undefined || val === null || val === '') return NaN;
+    var n = Number(val);
+    return isNaN(n) ? NaN : n;
+  }
+
+  function getTempColor(temp, coldMax, hotMin) {
+    if (isNaN(temp)) return '#4b5563';
+    if (temp < coldMax) return '#3b82f6';
+    if (temp > hotMin) return '#ef4444';
+    return '#22c55e';
+  }
+
+  function formatTemp(val) {
+    if (isNaN(val)) return '<span class="no-data">—</span>';
+    return Math.round(val) + '°';
+  }
+
+  function formatPressure(val) {
+    if (isNaN(val)) return '—';
+    return (Math.round(val * 10) / 10).toFixed(1);
+  }
+
+  function formatCompound(val) {
+    if (!val || val === '' || val === '—') return '—';
+    var s = String(val).trim();
+    if (s === '' || s === '—') return '—';
+    if (s.length > 20) s = s.substring(0, 20);
+    return s;
+  }
+
+  var corners = [
+    { suffix: 'fl', propSuffix: 'FrontLeft' },
+    { suffix: 'fr', propSuffix: 'FrontRight' },
+    { suffix: 'rl', propSuffix: 'RearLeft' },
+    { suffix: 'rr', propSuffix: 'RearRight' }
+  ];
+
+  var BASE = 'DataCorePlugin.GameData.NewData';
+
+  function isSimHubConnected() {
+    return typeof $prop === 'function';
+  }
+
+  function update() {
+    if (!isSimHubConnected()) {
+      requestAnimationFrame(update);
+      return;
+    }
+
+    for (var i = 0; i < corners.length; i++) {
+      var c = corners[i];
+      var tireTemp = parseNum(getProp(BASE + '.TyreTemperature' + c.propSuffix));
+      var brakeTemp = parseNum(getProp(BASE + '.BrakeTemperature' + c.propSuffix));
+      var pressure = parseNum(getProp(BASE + '.TyrePressure' + c.propSuffix));
+
+      var tireEl = document.getElementById('tire-' + c.suffix);
+      var tireTempEl = document.getElementById('tire-temp-' + c.suffix);
+      var pressureEl = document.getElementById('pressure-' + c.suffix);
+      var brakeEl = document.getElementById('brake-' + c.suffix);
+      var brakeTempEl = document.getElementById('brake-temp-' + c.suffix);
+
+      var tireColor = getTempColor(tireTemp, TIRE_COLD_MAX, TIRE_HOT_MIN);
+      var brakeColor = getTempColor(brakeTemp, BRAKE_COLD_MAX, BRAKE_HOT_MIN);
+
+      tireEl.style.borderColor = tireColor;
+      tireEl.style.boxShadow = isNaN(tireTemp)
+        ? 'inset 0 0 18px rgba(0,0,0,0.6)'
+        : '0 0 14px ' + tireColor + '4D, inset 0 0 18px rgba(0,0,0,0.6)';
+      tireTempEl.style.color = tireColor;
+
+      brakeEl.style.borderColor = brakeColor;
+      brakeEl.style.boxShadow = isNaN(brakeTemp)
+        ? 'inset 0 0 18px rgba(0,0,0,0.6)'
+        : '0 0 14px ' + brakeColor + '4D, inset 0 0 18px rgba(0,0,0,0.6)';
+
+      tireTempEl.innerHTML = formatTemp(tireTemp);
+      brakeTempEl.innerHTML = formatTemp(brakeTemp);
+      pressureEl.textContent = formatPressure(pressure);
+    }
+
+    var compound = getProp(BASE + '.TyreCompound') || getProp(BASE + '.TyreCompoundName') || null;
+    if (!compound || String(compound).trim() === '') {
+      compound = getProp('DataCorePlugin.GameData.TyreCompound') ||
+                 getProp('DataCorePlugin.GameData.TyreSetName') || null;
+    }
+    document.getElementById('compound-label').textContent = formatCompound(compound);
+
+    requestAnimationFrame(update);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { update(); });
+  } else {
+    update();
+  }
+})();
+</script>
+
+
+</body></html>
